@@ -59,9 +59,11 @@ fn part2(line: String) -> Result<u64, Error> {
                     continue;
                 }
 
+                #[allow(deprecated)]
                 let chunk = unsafe { num.slice_unchecked(0, l) };
                 let mut is_okay = true;
                 for i in (1..num.len() / l) {
+                    #[allow(deprecated)]
                     let chunk2 = unsafe { num.slice_unchecked(i * l, (i + 1) * l) };
 
                     if (chunk != chunk2) {
