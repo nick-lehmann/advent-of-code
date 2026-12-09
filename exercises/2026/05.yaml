@@ -1,0 +1,17 @@
+inputs:
+  example: &example |
+    [9] [*9] [/2] [1->9] [oct] [bksp]
+  puzzle: &puzzle |
+    [1->9] [5] [/3] [0->1] [oct] [9] [*7] [bksp] [*9]
+
+tests:
+  part1:
+    - input: *example
+      solution: 4268
+    - input: *puzzle
+      solution: 21665
+  part2:
+    - input: *example
+      solution: 35332647
+    - input: *puzzle
+      solution: 40020712
