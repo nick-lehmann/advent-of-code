@@ -13,24 +13,37 @@
   outputs =
     { nixpkgs, rust-overlay, ... }:
     let
-      system = "x86_64-linux";
-      pkgs = import nixpkgs {
-        inherit system;
-        overlays = [ rust-overlay.overlays.default ];
-      };
-
-      rust = pkgs.rust-bin.stable."1.100.1".default.override {
-        extensions = [
-          "rust-src"
-          "rust-analyzer"
-        ];
-      };
+      forAllSystems = nixpkgs.lib.genAttrs [
+        "x86_64-linux"
+        "aarch64-darwin"
+      ];
+      pkgsFor = forAllSystems (
+        system:
+        import nixpkgs {
+          inherit system;
+          overlays = [ rust-overlay.overlays.default ];
+        }
+      );
     in
     {
-      devShells.${system}.default = pkgs.mkShell {
-        packages = [ rust ];
-      };
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = pkgsFor.${system};
+          rust = pkgs.rust-bin.stable."1.100.1".default.override {
+            extensions = [
+              "rust-src"
+              "rust-analyzer"
+            ];
+          };
+        in
+        {
+          default = pkgs.mkShell {
+            packages = [ rust ];
+          };
+        }
+      );
 
-      formatter.${system} = pkgs.nixfmt;
+      formatter = forAllSystems (system: pkgsFor.${system}.nixfmt);
     };
 }
