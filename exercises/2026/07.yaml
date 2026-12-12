@@ -804,4 +804,4 @@ tests:
     - input: *example
       solution: "not available"
     - input: *puzzle
-      solution: 0
+      solution: 17808.0,14704.0

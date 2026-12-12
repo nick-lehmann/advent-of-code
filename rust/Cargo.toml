@@ -21,3 +21,4 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["std", "env-filter"] }
 tracing-tree = "0.4.1"
 combine = "4.6.10"
+z3 = { version = "0.25", features = ["gh-release"] }

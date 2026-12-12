@@ -1,7 +1,12 @@
+use std::collections::{HashMap, HashSet};
+use std::ops::Mul;
+
 use combine::error::StringStreamError;
 use combine::parser::char::{char, digit, string};
 use combine::parser::range::recognize;
 use combine::{choice, eof, many1, optional, satisfy, skip_many1, Parser};
+
+use z3::{ast::Real, SatResult, Solver};
 
 use crate::{gym::Groups, prelude::*};
 
@@ -97,6 +102,11 @@ fn part1(input: String) -> Result<String, Error> {
 
 aoc_test!(part1, 2026, 7, "part1");
 
+struct Variables {
+    x: Real,
+    y: Real,
+}
+
 fn part2(input: String) -> Result<String, Error> {
     let instructions = input
         .lines()
@@ -110,14 +120,76 @@ fn part2(input: String) -> Result<String, Error> {
         .collect::<Result<Vec<Instruction>, String>>()
         .unwrap();
 
-    println!("Instructions");
-    for (node, rule) in instructions.iter() {
-        println!("{node}: {rule:?}");
+    let all_nodes: HashSet<String> = instructions
+        .iter()
+        .flat_map(|(node, rule)| match rule {
+            Rule::At(_) => vec![node.to_owned()],
+            Rule::Offset { delta, from } => vec![node.to_owned(), from.to_owned()],
+            Rule::Between { n1, n2 } => vec![node.to_owned(), n1.to_owned(), n2.to_owned()],
+        })
+        .collect();
+
+    let variables: HashMap<String, Variables> = all_nodes
+        .into_iter()
+        .map(|node| {
+            let vars = Variables {
+                x: Real::new_const(format!("{node}_x")),
+                y: Real::new_const(format!("{node}_y")),
+            };
+            (node, vars)
+        })
+        .collect();
+
+    let solver = Solver::new();
+
+    for (n, rule) in instructions.iter() {
+        let Variables { x: n_x, y: n_y } = variables.get(n).unwrap();
+
+        match rule {
+            Rule::At((x, y)) => {
+                solver.assert(n_x.eq(Real::from_rational(*x, 1)));
+                solver.assert(n_y.eq(Real::from_rational(*y, 1)));
+            }
+            Rule::Offset { delta, from } => {
+                let Variables {
+                    x: from_x,
+                    y: from_y,
+                } = variables.get(from).unwrap();
+
+                let offset_x = Real::from_rational(delta.0, 1);
+                let offset_y = Real::from_rational(delta.1, 1);
+
+                solver.assert((from_x + offset_x).eq(n_x));
+                solver.assert((from_y + offset_y).eq(n_y));
+            }
+            Rule::Between { n1, n2 } => {
+                let Variables { x: n1_x, y: n1_y } = variables.get(n1).unwrap();
+                let Variables { x: n2_x, y: n2_y } = variables.get(n2).unwrap();
+
+                let two = Real::from_rational(2, 1);
+
+                solver.assert((n_x * &two).eq(n1_x + n2_x));
+                solver.assert((n_y * &two).eq(n1_y + n2_y));
+            }
+        };
     }
 
-    let result = resolve(&instructions, &"X".into());
+    assert_eq!(solver.check(), SatResult::Sat);
+    let model = solver
+        .get_model()
+        .expect("satisfiable constraints have a model");
 
-    Ok(format!("{},{}", result.0, result.1))
+    let Variables {
+        x: target_x,
+        y: target_y,
+    } = variables.get("X").unwrap();
+
+    let x_value = model.eval(target_x, true).expect("evaluate x in the model");
+    let y_value = model.eval(target_y, true).expect("evaluate y in the model");
+
+    let answer = format!("({},{})", x_value, y_value);
+
+    Ok(answer)
 }
 
 aoc_test!(part2, 2026, 7, "part2");
