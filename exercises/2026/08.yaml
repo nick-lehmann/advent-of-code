@@ -1,0 +1,21 @@
+inputs:
+  example: &example |
+    Seed: abcde
+    Password start: 60
+    Password length: 8
+  puzzle: &puzzle |
+    Seed: scqtfwkp
+    Password start: 1324
+    Password length: 16
+
+tests:
+  part1:
+    - input: *example
+      solution: dceacbed
+    - input: *puzzle
+      solution: ftqkwftssqccqspt
+  part2:
+    - input: *example
+      solution: edebcaac
+    - input: *puzzle
+      solution: qspfwkfcqspkwtfc
